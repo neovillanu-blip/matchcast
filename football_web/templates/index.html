@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MatchCast — Predictions. Data. Results.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+</head>
+<body>
+
+  <!-- LOADER -->
+  <div id="loader-overlay">
+    <div class="loader-box">
+      <img src="/static/logo_dark.png" class="loader-logo mc-logo" alt="MatchCast"/>
+      <p class="loader-sub" id="loader-sub">Starting up…</p>
+      <div class="loader-bar"><div class="loader-bar-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <header>
+    <div class="header-inner">
+      <a class="logo-link" href="/"><img src="/static/logo_dark.png" class="header-logo mc-logo" alt="MatchCast"/></a>
+      <nav class="nav-tabs">
+        <button class="nav-btn" data-tab="today">Today's Matches</button>
+        <button class="nav-btn active" data-tab="predict">Prediction</button>
+        <button class="nav-btn" data-tab="compare">Compare</button>
+        <button class="nav-btn" data-tab="group">Group Stage</button>
+        <button class="nav-btn" data-tab="bracket">Bracket</button>
+        <button class="nav-btn" data-tab="history">History</button>
+        <button class="nav-btn" data-tab="rankings">Rankings</button>
+        <button class="nav-btn" data-tab="leaderboard">Leaderboard</button>
+        <button class="nav-btn" data-tab="diagnostics">MCMC</button>
+      </nav>
+      <div class="header-right">
+        <div class="model-badge">
+          <span class="badge-dot" id="badge-dot"></span>
+          <span id="badge-text">Loading…</span>
+        </div>
+        <button class="theme-toggle" id="theme-toggle" title="Toggle theme"><span id="theme-icon">☀️</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ══ TAB: TODAY'S MATCHES ═════════════════════════════════ -->
+    <section class="tab" id="tab-today">
+      <div class="tab-inner">
+        <div class="tab-header">
+          <div>
+            <h2>Today's Matches</h2>
+            <p class="tab-desc">Upcoming fixtures with pre-run predictions from both models.</p>
+          </div>
+          <button class="btn-secondary" id="btn-refresh-today">Refresh</button>
+        </div>
+
+        <!-- Add fixture form -->
+        <details class="add-fixture-details card-panel">
+          <summary class="add-fixture-summary">➕ Add a fixture</summary>
+          <div class="add-fixture-form">
+            <div class="add-fixture-grid">
+              <div class="field-group">
+                <label>Home team</label>
+                <div class="team-select-wrap">
+                  <input type="text" id="fix-home" class="team-input" placeholder="Search team…" autocomplete="off"/>
+                  <ul class="autocomplete-list" id="ac-fix-home"></ul>
+                </div>
+              </div>
+              <div class="field-group">
+                <label>Away team</label>
+                <div class="team-select-wrap">
+                  <input type="text" id="fix-away" class="team-input" placeholder="Search team…" autocomplete="off"/>
+                  <ul class="autocomplete-list" id="ac-fix-away"></ul>
+                </div>
+              </div>
+              <div class="field-group">
+                <label>Match date</label>
+                <input type="date" id="fix-date" class="team-input"/>
+              </div>
+              <div class="field-group">
+                <label>Competition</label>
+                <input type="text" id="fix-tournament" class="team-input" placeholder="e.g. World Cup 2026"/>
+              </div>
+            </div>
+            <div style="display:flex;gap:12px;align-items:center;margin-top:4px;flex-wrap:wrap;">
+              <label class="toggle-wrap">
+                <input type="checkbox" id="fix-neutral"/>
+                <span class="toggle-slider"></span>
+                <span class="toggle-label">Neutral venue</span>
+              </label>
+              <button class="btn-predict" id="btn-add-fixture" disabled style="max-width:200px;padding:11px;">Add & predict</button>
+            </div>
+          </div>
+        </details>
+
+        <!-- Fixtures list -->
+        <div id="today-fixtures-list">
+          <div class="empty-state" style="padding:48px 20px;">
+            <div style="font-size:2rem;margin-bottom:12px;">📅</div>
+            <p>No upcoming fixtures added yet.<br/>Use the form above to add matches.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ TAB: PREDICTION ══════════════════════════════════════ -->
+    <section class="tab active" id="tab-predict">
+      <div class="predict-layout">
+        <div class="control-panel">
+          <h2 class="panel-title">Match Setup</h2>
+          <div class="model-toggle-wrap">
+            <button class="model-toggle-btn active" data-model="historical">
+              <span class="mtb-icon">📊</span><span class="mtb-label">Historical</span>
+              <span class="mtb-sub">Bayesian Poisson + MCMC</span>
+            </button>
+            <button class="model-toggle-btn" data-model="advanced">
+              <span class="mtb-icon">⚡</span><span class="mtb-label">Advanced</span>
+              <span class="mtb-sub">ELO + Key Players</span>
+            </button>
+          </div>
+          <div class="field-group">
+            <label>Home team</label>
+            <div class="team-select-wrap">
+              <input type="text" id="input-home" class="team-input" placeholder="Search team…" autocomplete="off"/>
+              <ul class="autocomplete-list" id="ac-home"></ul>
+            </div>
+          </div>
+          <div class="vs-divider"><span>VS</span></div>
+          <div class="field-group">
+            <label>Away team</label>
+            <div class="team-select-wrap">
+              <input type="text" id="input-away" class="team-input" placeholder="Search team…" autocomplete="off"/>
+              <ul class="autocomplete-list" id="ac-away"></ul>
+            </div>
+          </div>
+          <label class="toggle-wrap">
+            <input type="checkbox" id="chk-neutral"/>
+            <span class="toggle-slider"></span>
+            <span class="toggle-label">Neutral venue</span>
+          </label>
+          <div id="advanced-options" style="display:none;flex-direction:column;gap:10px;">
+            <div class="adv-options-title">Key player availability</div>
+            <label class="toggle-wrap">
+              <input type="checkbox" id="chk-home-missing"/>
+              <span class="toggle-slider"></span>
+              <span class="toggle-label" id="label-home-missing">Home key player missing</span>
+            </label>
+            <label class="toggle-wrap">
+              <input type="checkbox" id="chk-away-missing"/>
+              <span class="toggle-slider"></span>
+              <span class="toggle-label" id="label-away-missing">Away key player missing</span>
+            </label>
+          </div>
+          <div class="field-group">
+            <label>Match date <span style="color:var(--ink-3);font-weight:400">(optional — for auto accuracy check)</span></label>
+            <input type="date" id="input-match-date" class="team-input"/>
+          </div>
+          <button class="btn-predict" id="btn-predict" disabled>
+            <span id="btn-text">Predict</span>
+            <span class="btn-spinner" id="btn-spinner" style="display:none">◌</span>
+          </button>
+          <div class="summary-card" id="summary-card" style="display:none">
+            <div class="summary-teams" id="summary-teams"></div>
+            <div class="prob-bars" id="prob-bars"></div>
+            <div class="score-badge" id="score-badge"></div>
+            <div class="extra-stats" id="extra-stats" style="display:none"></div>
+            <button class="btn-save-pred" id="btn-save-pred">💾 Save prediction</button>
+          </div>
+        </div>
+
+        <!-- User profile (collapsed by default) -->
+        <div class="user-panel" id="user-panel">
+          <div class="user-panel-toggle" id="user-panel-toggle">
+            <span id="user-panel-label">👤 Sign in to track accuracy</span>
+            <span class="user-chevron" id="user-chevron">▾</span>
+          </div>
+          <div class="user-panel-body" id="user-panel-body" style="display:none">
+            <div id="user-logged-in" style="display:none">
+              <div class="user-greeting" id="user-greeting"></div>
+              <div class="user-stats" id="user-stats"></div>
+              <button class="hc-btn" id="btn-logout" style="width:100%;margin-top:8px;">Log out</button>
+            </div>
+            <div id="user-logged-out">
+              <p style="font-size:.8rem;color:var(--ink-2);margin-bottom:12px;">Enter your email to save predictions to your profile and get notified when results come in.</p>
+              <div class="field-group">
+                <label>Name</label>
+                <input type="text" id="reg-name" class="team-input" placeholder="Your name"/>
+              </div>
+              <div class="field-group" style="margin-top:8px;">
+                <label>Email</label>
+                <input type="email" id="reg-email" class="team-input" placeholder="you@example.com"/>
+              </div>
+              <button class="btn-predict" id="btn-register" style="margin-top:12px;padding:10px;">Save profile</button>
+            </div>
+          </div>
+        </div>
+        </div>
+        <div class="charts-panel" id="charts-panel">
+          <div class="empty-state" id="empty-state">
+            <img src="/static/logo_dark.png" class="empty-logo mc-logo" alt="MatchCast"/>
+            <p>Select two teams and click <strong>Predict</strong></p>
+          </div>
+          <div class="charts-grid" id="charts-grid" style="display:none"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ TAB: COMPARE ═════════════════════════════════════════ -->
+    <section class="tab" id="tab-compare">
+      <div class="tab-inner">
+        <div class="tab-header">
+          <div><h2>Model Comparison</h2><p class="tab-desc">Run both models simultaneously and see where they agree or diverge.</p></div>
+        </div>
+        <div class="compare-setup card-panel">
+          <div class="compare-inputs">
+            <div class="field-group">
+              <label>Home team</label>
+              <div class="team-select-wrap">
+                <input type="text" id="cmp-home" class="team-input" placeholder="Search team…" autocomplete="off"/>
+                <ul class="autocomplete-list" id="ac-cmp-home"></ul>
+              </div>
+            </div>
+            <div class="vs-divider"><span>VS</span></div>
+            <div class="field-group">
+              <label>Away team</label>
+              <div class="team-select-wrap">
+                <input type="text" id="cmp-away" class="team-input" placeholder="Search team…" autocomplete="off"/>
+                <ul class="autocomplete-list" id="ac-cmp-away"></ul>
+              </div>
+            </div>
+            <label class="toggle-wrap">
+              <input type="checkbox" id="cmp-neutral"/>
+              <span class="toggle-slider"></span>
+              <span class="toggle-label">Neutral venue</span>
+            </label>
+            <button class="btn-predict" id="btn-compare" disabled>Compare models</button>
+          </div>
+        </div>
+        <div id="compare-results" style="display:none">
+          <div class="compare-cards" id="compare-cards"></div>
+          <div class="chart-card" id="compare-chart-card">
+            <h3>Side-by-side probability comparison</h3>
+            <img id="compare-chart" class="chart-img wide" alt="comparison"/>
+          </div>
+          <div class="agreement-banner" id="agreement-banner"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ TAB: GROUP STAGE ══════════════════════════════════════ -->
+    <section class="tab" id="tab-group">
+      <div class="tab-inner">
+        <div class="tab-header">
+          <div><h2>Group Stage Simulator</h2><p class="tab-desc">Simulate a 4-team round-robin group thousands of times.</p></div>
+        </div>
+        <div class="card-panel">
+          <div class="group-inputs">
+            <div class="group-teams-grid" id="group-teams-grid">
+              <!-- 4 team inputs injected by JS -->
+            </div>
+            <div class="group-options">
+              <label class="toggle-wrap">
+                <input type="checkbox" id="grp-neutral" checked/>
+                <span class="toggle-slider"></span>
+                <span class="toggle-label">Neutral venue</span>
+              </label>
+              <div class="field-group" style="flex-direction:row;align-items:center;gap:12px;">
+                <label style="white-space:nowrap">Model:</label>
+                <select id="grp-model" class="team-input" style="flex:1">
+                  <option value="historical">Historical (Poisson+MCMC)</option>
+                  <option value="advanced">Advanced (ELO+Players)</option>
+                </select>
+              </div>
+              <button class="btn-predict" id="btn-group" disabled>Simulate group</button>
+            </div>
+          </div>
+        </div>
+        <div id="group-results" style="display:none">
+          <div class="group-table-wrap card-panel">
+            <h3>Qualification probabilities</h3>
+            <table class="top20-table" id="group-table">
+              <thead><tr><th>Team</th><th>Qualify</th><th>Win Group</th><th>Avg Pts</th><th>Avg GF</th><th>Avg GA</th></tr></thead>
+              <tbody id="group-body"></tbody>
+            </table>
+          </div>
+          <div class="chart-card">
+            <h3>Simulation results</h3>
+            <img id="group-chart" class="chart-img wide" alt="group simulation"/>
+          </div>
+          <div class="matchups-list card-panel" id="matchups-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ TAB: BRACKET ══════════════════════════════════════════ -->
+    <section class="tab" id="tab-bracket">
+      <div class="tab-inner">
+        <div class="tab-header">
+          <div><h2>Knockout Bracket</h2><p class="tab-desc">Simulate a full knockout tournament with 4 or 8 teams.</p></div>
+        </div>
+        <div class="card-panel">
+          <div class="bracket-setup">
+            <div class="field-group" style="flex-direction:row;align-items:center;gap:12px;flex-wrap:wrap;">
+              <label style="white-space:nowrap">Teams:</label>
+              <button class="size-btn active" data-size="4">4 teams</button>
+              <button class="size-btn" data-size="8">8 teams</button>
+            </div>
+            <div class="bracket-teams-grid" id="bracket-teams-grid"></div>
+            <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+              <label class="toggle-wrap">
+                <input type="checkbox" id="brk-neutral" checked/>
+                <span class="toggle-slider"></span>
+                <span class="toggle-label">Neutral venue</span>
+              </label>
+              <div class="field-group" style="flex-direction:row;align-items:center;gap:12px;">
+                <label style="white-space:nowrap">Model:</label>
+                <select id="brk-model" class="team-input" style="width:220px">
+                  <option value="historical">Historical (Poisson+MCMC)</option>
+                  <option value="advanced">Advanced (ELO+Players)</option>
+                </select>
+              </div>
+            </div>
+            <button class="btn-predict" id="btn-bracket" disabled style="max-width:220px">Simulate bracket</button>
+          </div>
+        </div>
+        <div id="bracket-results" style="display:none">
+          <div class="chart-card">
+            <h3>Champion probability</h3>
+            <img id="bracket-chart" class="chart-img wide" alt="bracket"/>
+          </div>
+          <div class="card-panel">
+            <h3 style="margin-bottom:14px;">Results table</h3>
+            <table class="top20-table" id="bracket-table">
+              <thead><tr><th>#</th><th>Team</th><th>Champion</th><th>Final</th><th>Semi-final</th></tr></thead>
+              <tbody id="bracket-body"></tbody>
+            </table>
+          </div>
+          <div class="card-panel" id="bracket-tree-wrap">
+            <h3 style="margin-bottom:16px;">Sample bracket</h3>
+            <div id="bracket-tree"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ TAB: HISTORY ══════════════════════════════════════════ -->
+    <section class="tab" id="tab-history">
+      <div class="tab-inner">
+        <div class="tab-header">
+          <div><h2>Prediction History</h2><p class="tab-desc">Track your predictions and see how accurate each model has been.</p></div>
+          <button class="btn-secondary" id="btn-refresh-history">Refresh</button>
+        </div>
+        <div class="accuracy-banner" id="accuracy-banner" style="display:none"></div>
+        <div class="history-list" id="history-list">
+          <p style="color:var(--ink-3);text-align:center;padding:40px;">No predictions saved yet. Make a prediction and click "Save".</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ TAB: RANKINGS ════════════════════════════════════════ -->
+    <section class="tab" id="tab-rankings">
+      <div class="tab-inner">
+        <div class="tab-header">
+          <div><h2>Team Rankings</h2><p class="tab-desc">Offensive, defensive and overall Bayesian strength + ELO rating.</p></div>
+          <button class="btn-secondary" id="btn-load-rankings">Load rankings</button>
+        </div>
+        <div class="chart-card" id="rankings-container" style="display:none">
+          <img id="chart-rankings" class="chart-img wide" alt="Rankings"/>
+        </div>
+        <div class="top20-table-wrap" id="top20-wrap" style="display:none">
+          <h3>Top 20 — Overall ranking</h3>
+          <table class="top20-table">
+            <thead><tr><th>#</th><th>Team</th><th>Overall score</th><th>ELO</th></tr></thead>
+            <tbody id="top20-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ TAB: LEADERBOARD ══════════════════════════════════════ -->
+    <section class="tab" id="tab-leaderboard">
+      <div class="tab-inner">
+        <div class="tab-header">
+          <div>
+            <h2>Leaderboard</h2>
+            <p class="tab-desc">Top predictors ranked by accuracy. Save predictions with your email to appear here.</p>
+          </div>
+          <button class="btn-secondary" id="btn-refresh-lb">Refresh</button>
+        </div>
+        <div class="lb-email-lookup card-panel">
+          <h3>Look up your stats</h3>
+          <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;">
+            <div class="field-group" style="flex:1;min-width:200px;">
+              <label>Your email</label>
+              <input type="email" id="lb-email-input" class="team-input" placeholder="you@example.com"/>
+            </div>
+            <button class="btn-secondary" id="btn-lb-lookup">Look up</button>
+          </div>
+          <div id="lb-my-stats" style="display:none;margin-top:16px;"></div>
+        </div>
+        <div class="card-panel">
+          <h3>Top predictors</h3>
+          <p style="font-size:.8rem;color:var(--ink-3);margin-bottom:16px;">Minimum 3 resolved predictions to appear.</p>
+          <table class="top20-table">
+            <thead><tr><th>#</th><th>Name</th><th>Accuracy</th><th>Correct</th><th>Total</th><th>Best streak 🔥</th><th>Current streak</th></tr></thead>
+            <tbody id="lb-body"><tr><td colspan="7" style="text-align:center;color:var(--ink-3);padding:32px;">No data yet — be the first!</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ TAB: DIAGNOSTICS ══════════════════════════════════════ -->
+    <section class="tab" id="tab-diagnostics">
+      <div class="tab-inner">
+        <div class="tab-header">
+          <div><h2>MCMC Diagnostics</h2><p class="tab-desc">Posterior distributions of the global parameters of the Bayesian Poisson model.</p></div>
+          <button class="btn-secondary" id="btn-load-diag">Load diagnostics</button>
+        </div>
+        <div class="chart-card" id="diag-container" style="display:none">
+          <img id="chart-diag" class="chart-img wide" alt="MCMC Diagnostics"/>
+        </div>
+        <div class="mcmc-explainer" id="mcmc-explainer" style="display:none">
+          <h3>What am I looking at?</h3>
+          <div class="explainer-grid">
+            <div class="explainer-card"><span class="explainer-icon">📍</span><strong>Home Advantage</strong><p>How much playing at home influences the result. A positive value confirms home field advantage is real.</p></div>
+            <div class="explainer-card"><span class="explainer-icon">⚖️</span><strong>Intercept</strong><p>Base goal rate in the model. Reflects the average goals per match in the dataset.</p></div>
+            <div class="explainer-card"><span class="explainer-icon">⚡</span><strong>Attack SD</strong><p>Spread of offensive strength across teams. Higher means a bigger gap between the best and worst attackers.</p></div>
+            <div class="explainer-card"><span class="explainer-icon">🛡️</span><strong>Defense SD</strong><p>Spread of defensive ability. Indicates how differently teams perform defensively.</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <img src="/static/logo_dark.png" class="footer-logo mc-logo" alt="MatchCast"/>
+    <span>Bayesian Poisson · MCMC · ELO · Data: <a href="https://github.com/martj42/international_results" target="_blank">martj42/international_results</a></span>
+  </footer>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
